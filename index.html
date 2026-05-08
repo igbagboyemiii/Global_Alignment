@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SequenceAlign | Global & Local Alignment Tool</title>
+  <meta name="description" content="Interactive bioinformatics tool for global (Needleman-Wunsch) and local (Smith-Waterman) pairwise sequence alignment with dynamic programming matrix visualization." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Background Particles -->
+  <div class="bg-particles" id="bgParticles"></div>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo">
+        <div class="logo-icon">
+          <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="2" y="8" width="8" height="8" rx="2" fill="#6366f1"/>
+            <rect x="14" y="8" width="8" height="8" rx="2" fill="#8b5cf6"/>
+            <rect x="26" y="8" width="8" height="8" rx="2" fill="#a78bfa"/>
+            <rect x="2" y="20" width="8" height="8" rx="2" fill="#a78bfa"/>
+            <rect x="14" y="20" width="8" height="8" rx="2" fill="#6366f1"/>
+            <rect x="26" y="20" width="8" height="8" rx="2" fill="#8b5cf6"/>
+            <rect x="2" y="32" width="8" height="8" rx="2" fill="#8b5cf6"/>
+            <rect x="14" y="32" width="8" height="8" rx="2" fill="#a78bfa"/>
+            <rect x="26" y="32" width="8" height="8" rx="2" fill="#6366f1"/>
+          </svg>
+        </div>
+        <span class="logo-text">SequenceAlign</span>
+      </div>
+      <div class="header-badge">
+        <span class="badge-dot"></span>
+        Bioinformatics Tool
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="hero-tag">Dynamic Programming Alignment</div>
+    <h1 class="hero-title">Pairwise Sequence<br/><span class="gradient-text">Alignment Engine</span></h1>
+    <p class="hero-subtitle">Compute global (Needleman-Wunsch) and local (Smith-Waterman) alignments with interactive scoring matrix visualization</p>
+  </section>
+
+  <!-- Main App -->
+  <main class="app-container">
+
+    <!-- Input Panel -->
+    <section class="card input-card" id="inputPanel">
+      <div class="card-header">
+        <div class="card-title">
+          <div class="step-badge">01</div>
+          <span>Sequence Input</span>
+        </div>
+      </div>
+
+      <div class="seq-inputs">
+        <div class="seq-field">
+          <label for="seq1">Sequence 1</label>
+          <div class="seq-input-wrap">
+            <textarea id="seq1" class="seq-textarea" placeholder="e.g. ACGT or MVLSPAD..." spellcheck="false" rows="3"></textarea>
+            <div class="seq-meta" id="seq1Meta">0 characters</div>
+          </div>
+        </div>
+        <div class="seq-divider">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </div>
+        <div class="seq-field">
+          <label for="seq2">Sequence 2</label>
+          <div class="seq-input-wrap">
+            <textarea id="seq2" class="seq-textarea" placeholder="e.g. TACG or MVHLTPEE..." spellcheck="false" rows="3"></textarea>
+            <div class="seq-meta" id="seq2Meta">0 characters</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Examples -->
+      <div class="examples-row">
+        <span class="examples-label">Quick Examples:</span>
+        <button class="example-btn" onclick="loadExample('dna')">DNA</button>
+        <button class="example-btn" onclick="loadExample('protein')">Protein</button>
+        <button class="example-btn" onclick="loadExample('classic')">Classic</button>
+      </div>
+    </section>
+
+    <!-- Scoring Panel -->
+    <section class="card scoring-card" id="scoringPanel">
+      <div class="card-header">
+        <div class="card-title">
+          <div class="step-badge">02</div>
+          <span>Scoring Parameters</span>
+        </div>
+      </div>
+
+      <div class="scoring-grid">
+        <div class="score-item">
+          <label for="matchScore">
+            <span class="score-icon match-icon">✓</span>
+            Match Score
+          </label>
+          <div class="score-input-wrap">
+            <input type="number" id="matchScore" value="2" min="0" max="10" step="1" />
+            <div class="score-bar match-bar" id="matchBar"></div>
+          </div>
+          <span class="score-hint">Reward for identical characters</span>
+        </div>
+
+        <div class="score-item">
+          <label for="mismatchPenalty">
+            <span class="score-icon mismatch-icon">✕</span>
+            Mismatch Penalty
+          </label>
+          <div class="score-input-wrap">
+            <input type="number" id="mismatchPenalty" value="-1" min="-10" max="0" step="1" />
+            <div class="score-bar mismatch-bar" id="mismatchBar"></div>
+          </div>
+          <span class="score-hint">Penalty for character substitution</span>
+        </div>
+
+        <div class="score-item">
+          <label for="gapPenalty">
+            <span class="score-icon gap-icon">—</span>
+            Gap Penalty
+          </label>
+          <div class="score-input-wrap">
+            <input type="number" id="gapPenalty" value="-2" min="-10" max="0" step="1" />
+            <div class="score-bar gap-bar" id="gapBar"></div>
+          </div>
+          <span class="score-hint">Penalty for introducing a gap</span>
+        </div>
+      </div>
+
+      <!-- Algorithm Toggle -->
+      <div class="algo-toggle-section">
+        <span class="algo-label">Run Algorithms:</span>
+        <div class="algo-toggles">
+          <label class="toggle-label" id="globalToggleLabel">
+            <input type="checkbox" id="runGlobal" checked />
+            <span class="toggle-track">
+              <span class="toggle-thumb"></span>
+            </span>
+            <span>Global (Needleman-Wunsch)</span>
+          </label>
+          <label class="toggle-label" id="localToggleLabel">
+            <input type="checkbox" id="runLocal" checked />
+            <span class="toggle-track">
+              <span class="toggle-thumb"></span>
+            </span>
+            <span>Local (Smith-Waterman)</span>
+          </label>
+        </div>
+      </div>
+
+      <button class="run-btn" id="runBtn" onclick="runAlignment()">
+        <span class="run-btn-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5,3 19,12 5,21"/></svg>
+        </span>
+        <span>Run Alignment</span>
+        <div class="run-btn-shine"></div>
+      </button>
+    </section>
+
+    <!-- Error Toast -->
+    <div class="error-toast" id="errorToast"></div>
+
+    <!-- Results Section -->
+    <section class="results-section" id="resultsSection" style="display:none">
+
+      <!-- Tabs -->
+      <div class="result-tabs" id="resultTabs">
+        <button class="tab-btn active" data-tab="global" onclick="switchTab('global')">
+          <span class="tab-icon">🌐</span> Global Alignment
+        </button>
+        <button class="tab-btn" data-tab="local" onclick="switchTab('local')">
+          <span class="tab-icon">📍</span> Local Alignment
+        </button>
+      </div>
+
+      <!-- Global Result -->
+      <div class="tab-content" id="tab-global">
+        <div class="alignment-summary" id="globalSummary"></div>
+        <div class="aligned-seqs-wrap" id="globalAligned"></div>
+        <div class="matrix-section">
+          <div class="matrix-header">
+            <h3 class="matrix-title">Scoring Matrix <span class="matrix-subtitle">(Needleman-Wunsch)</span></h3>
+            <div class="matrix-legend">
+              <div class="legend-item"><div class="legend-dot path-dot"></div> Traceback Path</div>
+              <div class="legend-item"><div class="legend-dot max-dot"></div> Best Score</div>
+            </div>
+          </div>
+          <div class="matrix-scroll-container">
+            <div class="matrix-wrap" id="globalMatrix"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Local Result -->
+      <div class="tab-content hidden" id="tab-local">
+        <div class="alignment-summary" id="localSummary"></div>
+        <div class="aligned-seqs-wrap" id="localAligned"></div>
+        <div class="matrix-section">
+          <div class="matrix-header">
+            <h3 class="matrix-title">Scoring Matrix <span class="matrix-subtitle">(Smith-Waterman)</span></h3>
+            <div class="matrix-legend">
+              <div class="legend-item"><div class="legend-dot path-dot"></div> Traceback Path</div>
+              <div class="legend-item"><div class="legend-dot max-dot"></div> Best Score</div>
+            </div>
+          </div>
+          <div class="matrix-scroll-container">
+            <div class="matrix-wrap" id="localMatrix"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <p>SequenceAlign &mdash; Global & Local Pairwise Sequence Alignment &middot; CSC442 Project</p>
+  </footer>
+
+  <script src="alignment.js"></script>
+</body>
+</html>
